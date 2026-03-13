@@ -1,1 +1,669 @@
+<!DOCTYPE html>
 
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中山競馬 予測システム | 나카야마 경마 예측</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700;900&family=Noto+Sans+KR:wght@300;400;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-dark: #0a1f0e;
+    --green-mid: #0f3318;
+    --green-turf: #1a5c28;
+    --green-bright: #2d8a3e;
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --dirt: #8B6914;
+    --cream: #f5f0e8;
+    --white: #ffffff;
+    --red-accent: #c0392b;
+  }
+
+- { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+background-color: var(–green-dark);
+color: var(–cream);
+font-family: ‘Noto Sans KR’, sans-serif;
+min-height: 100vh;
+overflow-x: hidden;
+}
+
+/* 배경 잔디 패턴 */
+body::before {
+content: ‘’;
+position: fixed;
+inset: 0;
+background: repeating-linear-gradient(
+90deg,
+transparent,
+transparent 60px,
+rgba(255,255,255,0.015) 60px,
+rgba(255,255,255,0.015) 61px
+),
+repeating-linear-gradient(
+0deg,
+transparent,
+transparent 60px,
+rgba(255,255,255,0.015) 60px,
+rgba(255,255,255,0.015) 61px
+);
+pointer-events: none;
+z-index: 0;
+}
+
+.container {
+position: relative;
+z-index: 1;
+max-width: 480px;
+margin: 0 auto;
+padding: 0 16px 60px;
+}
+
+/* 헤더 */
+header {
+text-align: center;
+padding: 32px 0 24px;
+border-bottom: 1px solid rgba(201,168,76,0.3);
+margin-bottom: 28px;
+}
+
+.header-jp {
+font-family: ‘Noto Serif JP’, serif;
+font-size: 11px;
+letter-spacing: 6px;
+color: var(–gold);
+opacity: 0.8;
+margin-bottom: 6px;
+}
+
+.header-main {
+font-family: ‘Bebas Neue’, cursive;
+font-size: 42px;
+letter-spacing: 4px;
+color: var(–white);
+line-height: 1;
+text-shadow: 0 0 40px rgba(201,168,76,0.3);
+}
+
+.header-sub {
+font-size: 11px;
+letter-spacing: 3px;
+color: var(–gold);
+margin-top: 6px;
+opacity: 0.7;
+}
+
+.track-badge {
+display: inline-flex;
+align-items: center;
+gap: 8px;
+background: rgba(201,168,76,0.1);
+border: 1px solid rgba(201,168,76,0.4);
+border-radius: 20px;
+padding: 6px 16px;
+margin-top: 14px;
+font-size: 11px;
+color: var(–gold-light);
+letter-spacing: 1px;
+}
+
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(–green-bright); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+/* 섹션 타이틀 */
+.section-title {
+display: flex;
+align-items: center;
+gap: 10px;
+font-family: ‘Noto Serif JP’, serif;
+font-size: 13px;
+color: var(–gold);
+letter-spacing: 2px;
+margin-bottom: 16px;
+}
+
+.section-title::before {
+content: ‘’;
+width: 3px;
+height: 16px;
+background: var(–gold);
+border-radius: 2px;
+}
+
+/* 경주 환경 카드 */
+.env-card {
+background: rgba(255,255,255,0.04);
+border: 1px solid rgba(201,168,76,0.2);
+border-radius: 12px;
+padding: 20px;
+margin-bottom: 16px;
+}
+
+.env-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+}
+
+.env-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+
+label {
+display: block;
+font-size: 10px;
+letter-spacing: 2px;
+color: var(–gold);
+opacity: 0.7;
+margin-bottom: 6px;
+}
+
+select, input[type=“text”], input[type=“number”], input[type=“date”] {
+width: 100%;
+background: rgba(0,0,0,0.3);
+border: 1px solid rgba(255,255,255,0.12);
+border-radius: 8px;
+padding: 10px 12px;
+color: var(–cream);
+font-family: ‘Noto Sans KR’, sans-serif;
+font-size: 13px;
+outline: none;
+transition: border-color 0.2s;
+-webkit-appearance: none;
+}
+
+select:focus, input:focus {
+border-color: var(–gold);
+background: rgba(201,168,76,0.05);
+}
+
+select option { background: #1a3a20; }
+
+/* 출전마 추가 */
+.horse-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+
+.horse-card {
+background: rgba(255,255,255,0.04);
+border: 1px solid rgba(255,255,255,0.1);
+border-radius: 12px;
+padding: 16px;
+position: relative;
+transition: border-color 0.2s;
+animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:translateY(0)} }
+
+.horse-card:hover { border-color: rgba(201,168,76,0.3); }
+
+.horse-header {
+display: flex;
+align-items: center;
+gap: 10px;
+margin-bottom: 14px;
+}
+
+.gate-num {
+width: 32px; height: 32px;
+border-radius: 8px;
+display: flex; align-items: center; justify-content: center;
+font-family: ‘Bebas Neue’, cursive;
+font-size: 18px;
+font-weight: bold;
+flex-shrink: 0;
+}
+
+.horse-name-input {
+flex: 1;
+background: transparent;
+border: none;
+border-bottom: 1px solid rgba(255,255,255,0.2);
+border-radius: 0;
+padding: 4px 0;
+font-size: 15px;
+font-weight: 600;
+color: var(–white);
+}
+
+.horse-name-input:focus { border-bottom-color: var(–gold); background: transparent; }
+.horse-name-input::placeholder { color: rgba(255,255,255,0.25); font-weight: 300; }
+
+.remove-btn {
+background: none;
+border: none;
+color: rgba(255,255,255,0.25);
+font-size: 18px;
+cursor: pointer;
+padding: 4px;
+line-height: 1;
+transition: color 0.2s;
+}
+.remove-btn:hover { color: var(–red-accent); }
+
+.horse-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.horse-fields.three { grid-template-columns: 1fr 1fr 1fr; }
+
+.recent-races { grid-column: 1 / -1; }
+.recent-races input { font-family: ‘Noto Sans KR’, sans-serif; }
+
+/* 게이트 번호 색상 */
+.gate-1 { background:#ffffff; color:#000; }
+.gate-2 { background:#222222; color:#fff; }
+.gate-3 { background:#e74c3c; color:#fff; }
+.gate-4 { background:#3498db; color:#fff; }
+.gate-5 { background:#f39c12; color:#fff; }
+.gate-6 { background:#27ae60; color:#fff; }
+.gate-7 { background:#f97316; color:#fff; }
+.gate-8 { background:#e91e8c; color:#fff; }
+
+/* 버튼들 */
+.add-horse-btn {
+width: 100%;
+padding: 14px;
+background: rgba(201,168,76,0.08);
+border: 1px dashed rgba(201,168,76,0.4);
+border-radius: 12px;
+color: var(–gold);
+font-family: ‘Noto Sans KR’, sans-serif;
+font-size: 13px;
+letter-spacing: 1px;
+cursor: pointer;
+transition: all 0.2s;
+margin-bottom: 24px;
+}
+
+.add-horse-btn:hover {
+background: rgba(201,168,76,0.15);
+border-color: var(–gold);
+}
+
+.predict-btn {
+width: 100%;
+padding: 18px;
+background: linear-gradient(135deg, var(–gold), var(–gold-light));
+border: none;
+border-radius: 14px;
+color: var(–green-dark);
+font-family: ‘Noto Serif JP’, serif;
+font-size: 16px;
+font-weight: 700;
+letter-spacing: 3px;
+cursor: pointer;
+transition: all 0.2s;
+box-shadow: 0 4px 24px rgba(201,168,76,0.25);
+}
+
+.predict-btn:hover {
+transform: translateY(-2px);
+box-shadow: 0 8px 32px rgba(201,168,76,0.4);
+}
+
+.predict-btn:active { transform: translateY(0); }
+
+/* 결과 화면 */
+#result-section { display: none; margin-top: 32px; }
+
+.result-title {
+text-align: center;
+font-family: ‘Noto Serif JP’, serif;
+font-size: 13px;
+letter-spacing: 4px;
+color: var(–gold);
+margin-bottom: 20px;
+}
+
+.result-card {
+background: rgba(255,255,255,0.04);
+border: 1px solid rgba(255,255,255,0.08);
+border-radius: 12px;
+padding: 16px;
+margin-bottom: 10px;
+display: flex;
+align-items: center;
+gap: 14px;
+animation: slideIn 0.4s ease;
+transition: all 0.2s;
+}
+
+.result-card.rank-1 { border-color: rgba(201,168,76,0.6); background: rgba(201,168,76,0.08); }
+.result-card.rank-2 { border-color: rgba(192,192,192,0.5); background: rgba(192,192,192,0.05); }
+.result-card.rank-3 { border-color: rgba(139,105,20,0.5); background: rgba(139,105,20,0.05); }
+
+.rank-icon { font-size: 24px; width: 36px; text-align: center; flex-shrink: 0; }
+.rank-num { font-family: ‘Bebas Neue’, cursive; font-size: 22px; color: rgba(255,255,255,0.3); width: 28px; text-align: center; flex-shrink: 0; }
+
+.result-info { flex: 1; }
+.result-name { font-size: 16px; font-weight: 600; color: var(–white); }
+.result-jockey { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+
+.score-bar-wrap { flex: 1; }
+.score-bar {
+height: 6px;
+background: rgba(255,255,255,0.08);
+border-radius: 3px;
+overflow: hidden;
+margin-bottom: 4px;
+}
+.score-bar-fill {
+height: 100%;
+border-radius: 3px;
+background: linear-gradient(90deg, var(–green-bright), var(–gold));
+transition: width 1s ease;
+}
+.rank-1 .score-bar-fill { background: linear-gradient(90deg, var(–gold), var(–gold-light)); }
+
+.score-num { font-size: 11px; color: var(–gold); text-align: right; }
+
+.reset-btn {
+width: 100%;
+padding: 14px;
+background: transparent;
+border: 1px solid rgba(255,255,255,0.15);
+border-radius: 12px;
+color: rgba(255,255,255,0.4);
+font-family: ‘Noto Sans KR’, sans-serif;
+font-size: 12px;
+letter-spacing: 2px;
+cursor: pointer;
+margin-top: 16px;
+transition: all 0.2s;
+}
+.reset-btn:hover { border-color: rgba(255,255,255,0.3); color: rgba(255,255,255,0.7); }
+
+/* 툴팁 */
+.tip {
+font-size: 10px;
+color: rgba(255,255,255,0.3);
+margin-top: 6px;
+line-height: 1.6;
+}
+
+.divider {
+border: none;
+border-top: 1px solid rgba(255,255,255,0.06);
+margin: 24px 0;
+}
+</style>
+
+</head>
+<body>
+<div class="container">
+
+  <!-- 헤더 -->
+
+  <header>
+    <div class="header-jp">中山競馬場 予測システム</div>
+    <div class="header-main">NAKAYAMA</div>
+    <div class="header-sub">RACE PREDICTOR</div>
+    <div class="track-badge">
+      <span class="dot"></span>
+      나카야마 경마장 · 예측 시스템 v1.0
+    </div>
+  </header>
+
+  <!-- 경주 환경 -->
+
+  <div class="section-title">경주 환경</div>
+  <div class="env-card">
+    <div class="env-grid">
+      <div>
+        <label>경주 날짜</label>
+        <input type="date" id="race-date">
+      </div>
+      <div>
+        <label>코스 종류</label>
+        <select id="course-type">
+          <option value="turf">잔디 (芝)</option>
+          <option value="dirt">더트 (ダート)</option>
+        </select>
+      </div>
+      <div>
+        <label>거리</label>
+        <select id="distance">
+          <option value="1200">1200m</option>
+          <option value="1600">1600m</option>
+          <option value="1800">1800m</option>
+          <option value="2000">2000m</option>
+          <option value="2200">2200m</option>
+          <option value="2500">2500m</option>
+          <option value="3600">3600m</option>
+        </select>
+      </div>
+      <div>
+        <label>날씨</label>
+        <select id="weather">
+          <option value="sunny">☀️ 맑음</option>
+          <option value="cloudy">☁️ 흐림</option>
+          <option value="rainy">🌧️ 비</option>
+          <option value="snowy">❄️ 눈</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <label>코스 상태 (馬場状態)</label>
+      <div class="env-grid three">
+        <select id="track-cond">
+          <option value="4">良 (량·최상)</option>
+          <option value="3">稍重 (약간 무거움)</option>
+          <option value="2">重 (무거움)</option>
+          <option value="1">不良 (불량)</option>
+        </select>
+        <div>
+          <label>경주 번호</label>
+          <input type="number" id="race-num" placeholder="8" min="1" max="12">
+        </div>
+        <div>
+          <label>출전 두수</label>
+          <input type="number" id="horse-count" placeholder="16" min="2" max="18">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- 출전마 입력 -->
+
+  <div class="section-title">출전마 정보 입력</div>
+  <p class="tip" style="margin-bottom:16px">말 이름, 기수, 최근 5경기 착순(쉼표로 구분), 마체중, 마체중 변화량, 오즈(배당)를 입력하세요.</p>
+
+  <div class="horse-list" id="horse-list"></div>
+
+<button class="add-horse-btn" onclick="addHorse()">＋ 출전마 추가</button>
+
+  <!-- 예측 버튼 -->
+
+<button class="predict-btn" onclick="predict()">예 측 실 행</button>
+
+  <!-- 결과 섹션 -->
+
+  <div id="result-section">
+    <hr class="divider">
+    <div class="result-title">▪ 예 측 결 과 ▪</div>
+    <div id="result-list"></div>
+    <button class="reset-btn" onclick="resetResult()">↩ 다시 입력</button>
+  </div>
+
+</div>
+
+<script>
+  let horseCount = 0;
+
+  const gateColors = ['gate-1','gate-2','gate-3','gate-4','gate-5','gate-6','gate-7','gate-8'];
+  const rankIcons = ['🥇','🥈','🥉'];
+
+  // 오늘 날짜 기본값
+  document.getElementById('race-date').valueAsDate = new Date();
+
+  function addHorse() {
+    horseCount++;
+    const gateNum = horseCount;
+    const gateClass = gateColors[(gateNum - 1) % 8];
+
+    const card = document.createElement('div');
+    card.className = 'horse-card';
+    card.id = `horse-${horseCount}`;
+    card.innerHTML = `
+      <div class="horse-header">
+        <div class="gate-num ${gateClass}">${gateNum}</div>
+        <input class="horse-name-input" type="text" placeholder="말 이름 (예: ジャスティンパレス)" data-field="name">
+        <button class="remove-btn" onclick="removeHorse(${horseCount})">×</button>
+      </div>
+      <div class="horse-fields">
+        <div>
+          <label>기수 이름</label>
+          <input type="text" placeholder="예: ルメール" data-field="jockey">
+        </div>
+        <div>
+          <label>오즈 (배당률)</label>
+          <input type="number" placeholder="예: 3.5" step="0.1" min="1" data-field="odds">
+        </div>
+        <div>
+          <label>마체중 (kg)</label>
+          <input type="number" placeholder="예: 480" data-field="weight">
+        </div>
+        <div>
+          <label>마체중 변화</label>
+          <input type="number" placeholder="예: -4" data-field="weight-change">
+        </div>
+        <div class="recent-races">
+          <label>최근 5경기 착순 (쉼표로 구분)</label>
+          <input type="text" placeholder="예: 1,2,1,3,2" data-field="recent">
+        </div>
+      </div>
+    `;
+    document.getElementById('horse-list').appendChild(card);
+  }
+
+  function removeHorse(id) {
+    const el = document.getElementById(`horse-${id}`);
+    if (el) el.remove();
+  }
+
+  function getHorseData() {
+    const cards = document.querySelectorAll('.horse-card');
+    const horses = [];
+    cards.forEach((card, idx) => {
+      const name = card.querySelector('[data-field="name"]').value || `말 ${idx+1}`;
+      const jockey = card.querySelector('[data-field="jockey"]').value || '-';
+      const odds = parseFloat(card.querySelector('[data-field="odds"]').value) || 10;
+      const weight = parseInt(card.querySelector('[data-field="weight"]').value) || 480;
+      const weightChange = parseInt(card.querySelector('[data-field="weight-change"]').value) || 0;
+      const recentStr = card.querySelector('[data-field="recent"]').value;
+      const recent = recentStr ? recentStr.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n)) : [];
+      const gateNum = idx + 1;
+      horses.push({ name, jockey, odds, weight, weightChange, recent, gateNum });
+    });
+    return horses;
+  }
+
+  function calcScore(horse, env) {
+    let score = 0;
+
+    // 1. 최근 성적 (30점) - 평균 착순이 낮을수록 좋음
+    if (horse.recent.length > 0) {
+      const avg = horse.recent.reduce((a,b) => a+b, 0) / horse.recent.length;
+      const recentScore = Math.max(0, 30 - (avg - 1) * 5);
+      score += recentScore;
+    } else {
+      score += 10; // 데이터 없으면 기본점
+    }
+
+    // 2. 오즈 반영 (25점) - 낮은 오즈 = 인기마 = 높은 점수
+    const oddsScore = Math.max(0, 25 - Math.log(horse.odds) * 6);
+    score += oddsScore;
+
+    // 3. 마체중 변화 (20점) - 큰 변화는 감점
+    const absChange = Math.abs(horse.weightChange);
+    const weightScore = absChange <= 2 ? 20 : absChange <= 6 ? 16 : absChange <= 12 ? 10 : 4;
+    score += weightScore;
+
+    // 4. 코스 상태 보정 (15점)
+    const trackCond = parseInt(env.trackCond);
+    // 更트랙이 나쁠수록 마체중 큰 말 유리 (더트 특성)
+    if (env.courseType === 'dirt') {
+      const dirtBonus = horse.weight > 490 ? 15 : horse.weight > 470 ? 12 : 8;
+      score += dirtBonus * (trackCond / 4);
+    } else {
+      score += 12 * (trackCond / 4);
+    }
+
+    // 5. 게이트 번호 보정 (10점) - 나카야마는 내측 유리 경향
+    const gateScore = horse.gateNum <= 4 ? 10 : horse.gateNum <= 8 ? 7 : horse.gateNum <= 12 ? 5 : 3;
+    score += gateScore;
+
+    return Math.round(score * 10) / 10;
+  }
+
+  function predict() {
+    const horses = getHorseData();
+    if (horses.length < 2) {
+      alert('출전마를 2마리 이상 입력해주세요!');
+      return;
+    }
+
+    const env = {
+      courseType: document.getElementById('course-type').value,
+      trackCond: document.getElementById('track-cond').value,
+      weather: document.getElementById('weather').value,
+      distance: document.getElementById('distance').value,
+    };
+
+    // 점수 계산
+    const scored = horses.map(h => ({ ...h, score: calcScore(h, env) }));
+    scored.sort((a, b) => b.score - a.score);
+
+    const maxScore = scored[0].score;
+
+    // 결과 렌더링
+    const resultList = document.getElementById('result-list');
+    resultList.innerHTML = '';
+
+    scored.forEach((horse, idx) => {
+      const pct = Math.round((horse.score / maxScore) * 100);
+      const rankClass = idx < 3 ? `rank-${idx+1}` : '';
+      const icon = rankIcons[idx] || `<span style="font-family:'Bebas Neue';font-size:18px;color:rgba(255,255,255,0.3)">${idx+1}</span>`;
+
+      const card = document.createElement('div');
+      card.className = `result-card ${rankClass}`;
+      card.innerHTML = `
+        <div class="rank-icon">${rankIcons[idx] || ''}</div>
+        <div class="rank-num" style="${idx >= 3 ? '' : 'display:none'}">${idx+1}</div>
+        <div class="result-info">
+          <div class="result-name">${horse.name}</div>
+          <div class="result-jockey">🏇 ${horse.jockey} · 게이트 ${horse.gateNum}번</div>
+        </div>
+        <div class="score-bar-wrap">
+          <div class="score-bar">
+            <div class="score-bar-fill" style="width:0%" data-pct="${pct}"></div>
+          </div>
+          <div class="score-num">${horse.score}점</div>
+        </div>
+      `;
+      resultList.appendChild(card);
+    });
+
+    // 결과 표시
+    document.getElementById('result-section').style.display = 'block';
+    document.getElementById('result-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // 바 애니메이션
+    setTimeout(() => {
+      document.querySelectorAll('.score-bar-fill').forEach(bar => {
+        bar.style.width = bar.dataset.pct + '%';
+      });
+    }, 100);
+  }
+
+  function resetResult() {
+    document.getElementById('result-section').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // 초기 말 2마리 추가
+  addHorse();
+  addHorse();
+</script>
+
+</body>
+</html>
